@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+supabase
+pyjwt[crypto]
+redis
+httpx
+python-multipart
+weasyprint
+jinja2
+pydantic-settings
+azure-ai-documentintelligence
+azure-core
+openai
+thefuzz
+python-dotenv
