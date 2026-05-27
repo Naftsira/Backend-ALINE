@@ -63,3 +63,7 @@ aline-backend/
 ## API Docs
 
 Lihat dokumentasi API di [docs/api_reference.md](docs/api_reference.md).
+
+## Auth Flow
+
+Lihat catatan Supabase Auth dan `public.users` di [docs/auth-flow.md](docs/auth-flow.md).

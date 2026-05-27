@@ -4,7 +4,6 @@ require('express-async-errors')
 const cors = require('cors')
 const express = require('express')
 const http = require('http')
-const jwt = require('jsonwebtoken')
 const { Server } = require('socket.io')
 
 const authRouter = require('./src/routes/auth')
@@ -13,6 +12,8 @@ const reportsRouter = require('./src/routes/reports')
 const scansRouter = require('./src/routes/scans')
 const sessionsRouter = require('./src/routes/sessions')
 const usersRouter = require('./src/routes/users')
+const { buildAuthenticatedUser } = require('./src/services/authenticatedUser')
+const { verifySupabaseJwt } = require('./src/services/jwtVerifier')
 const setupSockets = require('./src/sockets')
 
 
@@ -31,7 +32,7 @@ const io = new Server(server, {
 })
 app.set('io', io)
 
-io.use((socket, next) => {
+io.use(async (socket, next) => {
   const authToken = socket.handshake.auth?.token
   const headerToken = socket.handshake.headers.authorization?.startsWith('Bearer ')
     ? socket.handshake.headers.authorization.split(' ')[1]
@@ -43,20 +44,12 @@ io.use((socket, next) => {
   }
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET, {
-      audience: 'authenticated',
-    })
-
-    socket.user = {
-      id: payload.sub,
-      email: payload.email,
-      role: payload.user_metadata?.role,
-      company_id: payload.user_metadata?.company_id,
-      jti: payload.jti,
-    }
+    const payload = await verifySupabaseJwt(token)
+    socket.user = await buildAuthenticatedUser(payload)
 
     return next()
   } catch (err) {
+    console.warn('Socket authentication failed', { message: err.message })
     return next(new Error('Invalid or expired token'))
   }
 })

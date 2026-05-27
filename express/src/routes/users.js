@@ -1,3 +1,4 @@
+const crypto = require('crypto')
 const express = require('express')
 
 const { requireAuth } = require('../middleware/auth')
@@ -108,8 +109,7 @@ router.post('/invite', requireRole('admin'), async (req, res) => {
     return res.status(409).json({ detail: 'Pending invitation already exists' })
   }
 
-  const { data: token, error: tokenError } = await supabase.rpc('generate_invitation_token')
-  if (tokenError) throw tokenError
+  const token = crypto.randomBytes(32).toString('hex')
 
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
 

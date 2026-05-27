@@ -1,7 +1,8 @@
-const jwt = require('jsonwebtoken')
+const { buildAuthenticatedUser } = require('../services/authenticatedUser')
+const { verifySupabaseJwt } = require('../services/jwtVerifier')
 
 
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization
   const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null
 
@@ -10,20 +11,12 @@ function requireAuth(req, res, next) {
   }
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET, {
-      audience: 'authenticated',
-    })
-
-    req.user = {
-      id: payload.sub,
-      email: payload.email,
-      role: payload.user_metadata?.role,
-      company_id: payload.user_metadata?.company_id,
-      jti: payload.jti,
-    }
+    const payload = await verifySupabaseJwt(token)
+    req.user = await buildAuthenticatedUser(payload)
 
     return next()
   } catch (err) {
+    console.warn('Authentication failed', { message: err.message })
     return res.status(401).json({ detail: 'Invalid or expired token' })
   }
 }
